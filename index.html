@@ -526,9 +526,9 @@ function shouldAdvance(s) {
 
 // Aynı butona ikinci basışta yanlışlıkla çift kayıt olmasın
 function confirmAgain(b) {
-  if (b.dataset.armed) { delete b.dataset.armed; return true; }
-  b.dataset.armed = '1'; toast('✓ Bu adım zaten kaydedildi. Yeni randevuya geçmek için alttaki "Randevuyu tamamla"ya basın. Bu adımı tekrar kaydetmek isterseniz bir kez daha dokunun.', 5000);
-  setTimeout(() => delete b.dataset.armed, 4000);
+  // Kaydedilmiş bir adım tekrar kaydedilmez (çift kayıt olmasın); kullanıcıya ne yapacağı söylenir
+  toast('✓ Bu adım zaten kaydedildi. Yeni randevuya geçmek için alttaki "Randevuyu tamamla"ya basın.', 4500);
+  const n = $('btnNext'); n.classList.add('next'); setTimeout(() => render(), 4500);
   return false;
 }
 
