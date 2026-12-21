@@ -195,40 +195,50 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 const HOOK = 'https://hooks.airtable.com/workflows/v1/genericWebhook/appFcU8sZE7mqUEhi/wflMbWWWv79Uj7UuG/wtrkdMlqiy4GrvZIG';
 const FORM = 'https://airtable.com/appFcU8sZE7mqUEhi/shrIkH2PCcdAabtLs';
 
+// Checklist maddeleri: "Mobil pet kuaför checklist" dokümanından
 const CHECK = {
-  'Vardiya öncesi checklist': ['Yakıt yeterli', 'Su tankı dolu', 'Temiz havlular yüklendi', 'Şampuan ve sarf malzemesi tamam', 'Makine, tarak ve bıçaklar temiz ve şarjlı', 'Elektrik / jeneratör çalışıyor', 'Araç içi temiz ve düzenli'],
-  'Hizmet öncesi şoför checklist': ['Araç güvenli ve kurallara uygun park edildi', 'Elektrik ve su bağlantısı hazır', 'Müşteriye varış haber verildi', 'Araç içi sıcaklık uygun'],
-  'Gün sonu checklist': ['Su tamamlandı (tank dolduruldu)', 'Kirli havlular alındı', 'Atık su boşaltıldı', 'Araç içi temizlendi ve dezenfekte edildi', 'Ekipman şarja takıldı', 'Eksik malzeme not edildi', 'Araç kilitlendi']
+  sofor_vardiya: ['Aracın ve jeneratörün yakıtı kontrol edildi', 'Temiz su ve kirli su kontrol edildi', 'Aracın genel rutin kontrolleri yapıldı', 'Ön ve arka kısmın genel temizliği kontrol edildi', 'Temiz havlu kontrol edildi', 'Günün randevu saatleri, adresleri ve rotası kontrol edildi'],
+  sofor_oncesi: ['Aracın ve jeneratörün yakıtı kontrol edildi', 'Temiz su ve kirli su kontrol edildi', 'Aracın genel rutin kontrolleri yapıldı', 'Ön ve arka kısmın genel temizliği kontrol edildi', 'Temiz havlu kontrol edildi', 'Park yerinin uygunluğu kontrol edildi', 'Jeneratörün çalıştığı kontrol edildi'],
+  sofor_sonrasi: ['Aracın genel temizliği yapıldı', 'Yakıt alındı', 'Rota uygunsa temiz su dolduruldu', 'Kirli su boşaltıldı', 'Güzergah uygunsa havlular kuru temizlemeye bırakıldı', 'Hortum ve kablolar toplandı, kapaklar kapatıldı, arkadaki eşyalar sabitlendi'],
+  kuafor_vardiya: ['Kuaför kısmındaki malzemeler kontrol edildi', 'Elektronik aksamlar kontrol edildi', 'Su ısıtıcı (Webasto) açıldı, randevuya varınca sıcak su hazır olacak'],
+  kuafor_oncesi: ['Makaslar ve aksamlar kontrol edildi', 'Tıraş makinesinin şarjı kontrol edildi', 'Masa, küvet ve aletler dezenfekte', 'Su sıcak', 'Hayvanın bilgisi alındı (huy, alerji, sağlık durumu, istenen işlem)'],
+  kuafor_sonrasi: ['Aracın arka kısmının genel durumu kontrol edildi', 'Envanter kontrol edildi (şampuan vb.)', 'Alet, masa ve küvet temizlendi, tüyler alındı', 'Hayvan teslim edilirken sahibine bilgi verildi'],
+  kuafor_gunsonu: ['Webasto sistemi kapatıldı', 'Arka kısmın elektriği kesildi', 'Araç bir sonraki güne hazır bırakıldı']
 };
 
-// Görev akışları. tras:true olanlar traş numarasıyla gider.
+// Görev akışları. o: Airtable'a giden olay adı, l: ekranda görünen ad, c: checklist, f: fotoğraf formu
 const FLOW = {
   'Şoför': {
     start: [
-      {o: 'Vardiya öncesi checklist', t: 'Yola çıkmadan önceki kontroller', c: true},
+      {o: 'Vardiya öncesi checklist', l: 'Shift öncesi checklist', t: 'Yakıt, su, araç, havlu, rota', c: 'sofor_vardiya'},
       {o: 'Yola çıktı (başlangıç)', t: 'Konum ve saat kaydedilir'},
       {o: 'Kuaför alındı', t: 'Kuaförü aldığınız nokta kaydedilir'}
     ],
     tras: [
       {o: 'Randevuya yola çıktı', l: 'Sıradaki randevuya yola çıktım', t: 'Randevu numarası kendiliğinden ilerler'},
       {o: 'Randevuya ulaştı', t: 'Müşteri adresine vardım'},
-      {o: 'Hizmet öncesi şoför checklist', t: 'Park, elektrik, su', c: true}
+      {o: 'Hizmet öncesi şoför checklist', l: 'Randevu öncesi checklist', t: 'Park yeri, jeneratör, su, havlu', c: 'sofor_oncesi'},
+      {o: 'Randevu sonrası şoför checklist', l: 'Randevu sonrası checklist', t: 'Temizlik, yakıt, su, havlu, hortum', c: 'sofor_sonrasi'}
     ],
     end: [
-      {o: 'Gün sonu checklist', t: 'Su, havlu, temizlik…', c: true},
       {o: 'Vardiya bitti', t: 'Araç teslim / gün kapandı'}
     ]
   },
   'Kuaför': {
-    start: [],
+    start: [
+      {o: 'Vardiya öncesi checklist', l: 'Shift öncesi checklist', t: 'Malzeme, elektronik, Webasto', c: 'kuafor_vardiya'}
+    ],
     tras: [
+      {o: 'Randevu öncesi kuaför checklist', l: 'Randevu öncesi checklist', t: 'Makas, makine, dezenfekte, hayvan bilgisi', c: 'kuafor_oncesi'},
       {o: 'İşlem öncesi fotoğraf', t: 'Fotoğraf formu açılır', f: true},
       {o: 'İşleme başladı', t: 'Saat kaydedilir'},
       {o: 'İşlem bitti', t: 'Saat kaydedilir'},
       {o: 'İşlem sonrası fotoğraf', t: 'Fotoğraf formu açılır', f: true},
-      {o: 'Temizlik ve sterilizasyon tamam', t: 'Araç bir sonraki traşa hazır'}
+      {o: 'Temizlik ve sterilizasyon tamam', l: 'Randevu sonrası checklist', t: 'Temizlik, envanter, sahibine bilgi', c: 'kuafor_sonrasi'}
     ],
-    end: []
+    end: [
+      {o: 'Gün sonu checklist', t: 'Webasto, elektrik, araç hazır', c: 'kuafor_gunsonu'}
+    ]
   }
 };
 
@@ -389,8 +399,8 @@ function formUrl(olay) {
 let pending = null;
 function openSheet(s, tras) {
   pending = {s, tras};
-  $('shTitle').textContent = (tras ? tras + '. traş · ' : '') + s.o;
-  $('shList').innerHTML = CHECK[s.o].map((c, i) => '<label class="chk"><input type="checkbox" id="ck' + i + '"> ' + esc(c) + '</label>').join('');
+  $('shTitle').textContent = (tras ? tras + '. randevu · ' : '') + (s.l || s.o);
+  $('shList').innerHTML = CHECK[s.c].map((c, i) => '<label class="chk"><input type="checkbox" id="ck' + i + '"> ' + esc(c) + '</label>').join('');
   $('shNote').value = '';
   $('sheet').classList.add('on');
 }
@@ -448,7 +458,7 @@ function confirmAgain(b) {
 
 $('shOk').addEventListener('click', () => {
   if (!pending) return;
-  const items = CHECK[pending.s.o];
+  const items = CHECK[pending.s.c];
   const marks = items.map((c, i) => ($('ck' + i).checked ? '✓ ' : '✗ ') + c);
   const missing = marks.filter(m => m.startsWith('✗')).length;
   const p = pending; closeSheet();
