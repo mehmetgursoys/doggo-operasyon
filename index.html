@@ -42,6 +42,8 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .step.done{background:#eaf6ef;border-color:#bfe3cf}
 .step.done .ic{background:var(--ok);color:#fff}
 .step.busy{opacity:.6}
+.done-btn{margin-top:12px;background:#fff;color:var(--brand);border:2px solid var(--brand)}
+.done-btn.next{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 4px 14px rgba(255,122,26,.3)}
 .step.next{border:3px solid var(--acc);box-shadow:0 4px 14px rgba(255,122,26,.25)}
 .step .tx em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--acc);letter-spacing:.3px}
 .step:focus-visible,.btn:focus-visible,.pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -118,6 +120,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
       <input id="musteri" type="text" placeholder="Örn. Ayşe H. – Max">
     </div>
     <div class="steps" id="stepsTras" style="margin-top:10px"></div>
+    <button type="button" class="btn done-btn" id="btnNext">✓ Randevuyu tamamla, sonrakine geç</button>
     <div class="fix">
       <span>Randevu numarası yanlışsa düzelt:</span>
       <button type="button" id="trMinus" aria-label="Randevu numarasını bir azalt">−</button>
@@ -392,7 +395,9 @@ function render() {
   const doneIdx = f.tras.map((s, i) => day.done[key(s.o, day.tras)] ? i : -1).filter(i => i >= 0);
   let nx = f.tras.findIndex((s, i) => i > (doneIdx.length ? Math.max(...doneIdx) : -1) && !day.done[key(s.o, day.tras)]);
   const allDone = nx === -1 && doneIdx.length;
-  $('stepsTras').innerHTML = f.tras.map((s, i) => stepHtml(s, i, 'tras', i === nx || (allDone && cfg.role === 'Şoför' && i === 0))).join('');
+  $('stepsTras').innerHTML = f.tras.map((s, i) => stepHtml(s, i, 'tras', i === nx)).join('');
+  $('btnNext').classList.toggle('next', !!allDone);
+  $('btnNext').textContent = '✓ ' + day.tras + '. randevuyu tamamla, sonrakine geç';
   $('stepsEnd').innerHTML = f.end.map((s, i) => stepHtml(s, i, 'end')).join('');
   $('dayStart').classList.toggle('hidden', !f.start.length);
   $('dayEnd').classList.toggle('hidden', !f.end.length);
@@ -488,20 +493,41 @@ $('camIn').addEventListener('change', async () => {
   await runStep(null, s, tras, {foto: b64});
 });
 
+// ---- Randevuyu tamamla ----
+$('btnNext').addEventListener('click', async () => {
+  const f = FLOW[cfg.role], t = day.tras, b = $('btnNext');
+  const yapilan = f.tras.filter(s => day.done[key(s.o, t)]);
+  if (!yapilan.length) { toast('Bu randevuda henüz hiçbir adım kaydedilmedi.', 3500); return; }
+  const eksik = f.tras.filter(s => !day.done[key(s.o, t)]).map(s => s.l || s.o);
+  if (eksik.length && !b.dataset.armed) {
+    b.dataset.armed = '1';
+    toast(eksik.length + ' adım eksik: ' + eksik.join(', ') + '. Yine de tamamlamak için tekrar dokunun.', 6000);
+    setTimeout(() => delete b.dataset.armed, 6000);
+    return;
+  }
+  delete b.dataset.armed;
+  b.classList.add('busy');
+  await send('Randevu tamamlandı', {trasNo: t, musteri: day.musteri[t] || '', not: eksik.length ? 'Eksik adımlar: ' + eksik.join(', ') : ''});
+  b.classList.remove('busy');
+  day.done[key('Randevu tamamlandı', t)] = new Date().toISOString();
+  day.tras = Math.min(t + 1, 12); save(); render();
+  document.querySelector('.now').scrollIntoView({behavior: 'smooth', block: 'start'});
+  toast('✓ ' + t + '. randevu tamamlandı. Şimdi ' + day.tras + '. randevu.', 3500);
+});
+
 // Randevu numarası SADECE şu durumlarda ilerler (başka bir butona tekrar basmak numarayı değiştirmez):
 // - Şoför: bu randevuda "yola çıktım" zaten kayıtlıyken tekrar "Sıradaki randevuya yola çıktım"a basınca
 // - Kuaför: bu randevunun "Randevu sonrası checklist"i tamamlandıktan sonra yeni bir adıma basınca
 function shouldAdvance(s) {
   const t = day.tras;
-  if (cfg.role === 'Şoför') return s.o === 'Randevuya yola çıktı' && !!day.done[key(s.o, t)];
-  const END = 'Temizlik ve sterilizasyon tamam';
-  return s.o !== END && !!day.done[key(END, t)];
+  // Kuaför: numara sadece "Randevuyu tamamla" butonuyla ilerler
+  return cfg.role === 'Şoför' && s.o === 'Randevuya yola çıktı' && !!day.done[key(s.o, t)];
 }
 
 // Aynı butona ikinci basışta yanlışlıkla çift kayıt olmasın
 function confirmAgain(b) {
   if (b.dataset.armed) { delete b.dataset.armed; return true; }
-  b.dataset.armed = '1'; toast('✓ Bu adım zaten kaydedildi, yeşil = tamam. Yine de tekrar kaydetmek isterseniz bir kez daha dokunun.', 4000);
+  b.dataset.armed = '1'; toast('✓ Bu adım zaten kaydedildi. Yeni randevuya geçmek için alttaki "Randevuyu tamamla"ya basın. Bu adımı tekrar kaydetmek isterseniz bir kez daha dokunun.', 5000);
   setTimeout(() => delete b.dataset.armed, 4000);
   return false;
 }
