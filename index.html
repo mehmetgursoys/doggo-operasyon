@@ -266,7 +266,9 @@ async function pinOk(pin) {
   } catch (e) { return /^\d{4}$/.test(pin); }
 }
 let day = store.get('day', {});
-if (day.date !== today()) { day = {date: today(), tras: 1, musteri: {}, done: {}}; store.set('day', day); }
+// v: gün kaydının sürümü. Eski sürümde (randevu numarasının yanlışlıkla ilerlediği) tutulan gün kaydı bir kere sıfırlanır.
+const DAY_V = 2;
+if (day.date !== today() || day.v !== DAY_V) { day = {date: today(), tras: 1, musteri: {}, done: {}, v: DAY_V}; store.set('day', day); }
 
 function toast(msg, ms) {
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -546,7 +548,7 @@ $('btnSettings').addEventListener('click', () => {
 window.addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (day.date !== today()) { day = {date: today(), tras: 1, musteri: {}, done: {}}; save(); }
+  if (day.date !== today()) { day = {date: today(), tras: 1, musteri: {}, done: {}, v: DAY_V}; save(); }
   render(); flush();
 });
 
