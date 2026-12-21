@@ -190,6 +190,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
   </div>
 </div>
 
+<input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -233,10 +234,10 @@ const FLOW = {
     ],
     tras: [
       {o: 'Randevu öncesi kuaför checklist', l: 'Randevu öncesi checklist', t: 'Makas, makine, dezenfekte, hayvan bilgisi', c: 'kuafor_oncesi'},
-      {o: 'İşlem öncesi fotoğraf', t: 'Fotoğraf formu açılır', f: true},
+      {o: 'İşlem öncesi fotoğraf', t: 'Kamera açılır, çekip onaylayın', f: true},
       {o: 'İşleme başladı', t: 'Saat kaydedilir'},
       {o: 'İşlem bitti', t: 'Saat kaydedilir'},
-      {o: 'İşlem sonrası fotoğraf', t: 'Fotoğraf formu açılır', f: true},
+      {o: 'İşlem sonrası fotoğraf', t: 'Kamera açılır, çekip onaylayın', f: true},
       {o: 'Temizlik ve sterilizasyon tamam', l: 'Randevu sonrası checklist', t: 'Temizlik, envanter, sahibine bilgi', c: 'kuafor_sonrasi'}
     ],
     end: [
@@ -368,7 +369,7 @@ function stepHtml(s, i, group, next) {
   const tras = group === 'tras' ? day.tras : 0;
   const done = day.done[key(s.o, tras)];
   const label = s.l || s.o;
-  const sub = done ? '✓ ' + hm(done) + (s.f ? ' · formu tekrar açmak için dokunun' : '') : s.t;
+  const sub = done ? '✓ ' + hm(done) + (s.f ? ' · yeni fotoğraf için tekrar dokunun' : '') : s.t;
   return '<button type="button" class="step' + (done ? ' done' : '') + (next ? ' next' : '') + '" data-g="' + group + '" data-i="' + i + '">' +
     '<span class="ic">' + (done ? '✓' : (s.f ? '📷' : (s.c ? '☑' : '→'))) + '</span>' +
     '<span class="tx">' + (next ? '<em>SIRADAKİ ADIM</em>' : '') + '<b>' + esc(label) + '</b><span>' + esc(sub) + '</span></span></button>';
@@ -441,13 +442,10 @@ document.addEventListener('click', async e => {
   }
   const tras = b.dataset.g === 'tras' ? day.tras : 0;
   if (s.f) {
-    // Fotoğraf: önce olayı (konumla) kaydetmeden, formu açıyoruz; form gönderilince kayıt oluşur.
-    day.done[key(s.o, tras)] = new Date().toISOString(); save();
-    // Formu yeni sekmede aç: uygulama arkada açık kalsın
-    const w = window.open(formUrl(s.o), '_blank');
-    if (!w) window.location.href = formUrl(s.o);
-    render();
-    toast('Fotoğraf formu yeni sekmede açıldı. Gönderince bu sekmeye dönün.', 5000);
+    // Fotoğraf: kamera doğrudan açılır, fotoğraf küçültülüp kayıtla birlikte gider
+    photoStep = {s, tras};
+    $('camIn').value = '';
+    $('camIn').click();
     return;
   }
   if (s.c) { openSheet(s, tras); return; }
@@ -459,6 +457,35 @@ document.addEventListener('click', async e => {
 // - Bu randevuda aynı adım zaten kayıtlıysa (demek ki yeni randevudasınız)
 // - Kuaför: bu randevunun temizliği bitmişse, sonraki her adım yeni randevuya aittir
 // - İlk randevuda henüz hiçbir kayıt yoksa ilerlemez
+// ---- Fotoğraf ----
+// Airtable bir seferde ~100 KB kabul ediyor: fotoğrafı JPEG olarak küçültüp bu sınırın altına indiriyoruz
+let photoStep = null;
+async function shrink(file) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  for (const max of [1100, 960, 820, 700, 600]) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.62, 0.5, 0.4]) {
+      const b64 = c.toDataURL('image/jpeg', q).split(',')[1];
+      if (b64.length < 80000) { URL.revokeObjectURL(img.src); return b64; }
+    }
+  }
+  URL.revokeObjectURL(img.src);
+  return null;
+}
+$('camIn').addEventListener('change', async () => {
+  const file = $('camIn').files && $('camIn').files[0];
+  if (!file || !photoStep) return;
+  const {s, tras} = photoStep; photoStep = null;
+  toast('Fotoğraf hazırlanıyor…', 15000);
+  let b64 = null;
+  try { b64 = await shrink(file); } catch (e) { b64 = null; }
+  if (!b64) { toast('Fotoğraf okunamadı, lütfen tekrar çekin.', 4000); return; }
+  await runStep(null, s, tras, {foto: b64});
+});
+
 // Randevu numarası SADECE şu durumlarda ilerler (başka bir butona tekrar basmak numarayı değiştirmez):
 // - Şoför: bu randevuda "yola çıktım" zaten kayıtlıyken tekrar "Sıradaki randevuya yola çıktım"a basınca
 // - Kuaför: bu randevunun "Randevu sonrası checklist"i tamamlandıktan sonra yeni bir adıma basınca
