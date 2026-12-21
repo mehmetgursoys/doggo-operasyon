@@ -68,6 +68,30 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 .help li{margin:6px 0}
 .help h4{margin:14px 0 4px;font-size:16px}
 .alert{background:#ffe4dc;color:#8a1c12;border-radius:12px;padding:12px;font-weight:700;margin:10px 0}
+.nowBig .saat{font-size:20px;font-weight:700;opacity:.9;margin-left:6px}
+.rdv{margin-top:10px;border:2px solid var(--acc)}
+.rdvName{font-size:20px;font-weight:800;line-height:1.2}
+.rdvMeta{font-size:14px;color:var(--mute);margin-top:2px}
+.rdvAddr{font-size:15px;margin-top:8px}
+.rdvNot{font-size:14px;margin-top:8px;background:#fff6d6;border-radius:10px;padding:8px 10px}
+.rdvBtns{display:flex;gap:8px;margin-top:10px}
+.mini{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;text-decoration:none;color:var(--ink);font-size:15px}
+.mini.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+details.card{margin-top:16px;padding:0}
+details.card summary{padding:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:52px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:'▾';color:var(--mute)}
+details[open].card summary::after{content:'▴'}
+.li{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 14px;min-height:56px}
+.li .h{flex:none;font-weight:800;width:48px}
+.li .w{flex:1}
+.li .w small{display:block;color:var(--mute);font-size:13px}
+.li .s{flex:none;font-size:12px;font-weight:800;border-radius:99px;padding:4px 8px;background:#eee}
+.li.cur{background:#fff1e6}
+.li.cur .s{background:var(--acc);color:#fff}
+.li.ok .s{background:var(--ok);color:#fff}
+.li.ok .w{opacity:.6}
+.who-sum{background:#eaf6ef;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700}
 </style>
 </head>
 <body>
@@ -89,17 +113,29 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
   <section id="setup" class="hidden">
     <h2>İlk kurulum (bir kere yapılır)</h2>
     <div class="card">
-      <label for="sName">Ad Soyad</label>
-      <input id="sName" type="text" autocomplete="name" placeholder="Örn. Ahmet Yılmaz">
-      <label for="sRole">Görev</label>
-      <select id="sRole"><option value="Şoför">Şoför</option><option value="Kuaför">Kuaför</option></select>
-      <label for="sCar">Araç</label>
-      <select id="sCar"><option value="Anadolu">Anadolu aracı</option><option value="Avrupa">Avrupa aracı</option></select>
+      <label for="sWho">Ben kimim?</label>
+      <select id="sWho"></select>
+      <div class="who-sum" id="whoSum"></div>
+      <div id="sOther" class="hidden">
+        <label for="sName">Ad Soyad</label>
+        <input id="sName" type="text" autocomplete="name" placeholder="Örn. Ahmet Yılmaz">
+        <label for="sRole">Görev</label>
+        <select id="sRole"><option value="Şoför">Şoför</option><option value="Kuaför">Kuaför</option></select>
+        <label for="sCar">Araç</label>
+        <select id="sCar"><option value="Anadolu">Anadolu aracı</option><option value="Avrupa">Avrupa aracı</option></select>
+      </div>
       <label for="sPin">Ekip PIN</label>
       <input id="sPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="4 haneli rakam (operasyondan alın)">
       <div class="alert hidden" id="pinErr">PIN yanlış. Operasyondan aldığınız 4 haneli rakamı girin (adınız değil).</div>
       <p class="note">Bu bilgiler sadece bu telefonda saklanır. Kaydet'e basınca telefon konum izni soracak: <b>"İzin ver"</b> deyin.</p>
       <button class="btn" id="btnSave" type="button">Kaydet ve konumu test et</button>
+    </div>
+    <div id="resetBox" class="hidden">
+      <h2>Test için</h2>
+      <div class="card">
+        <p class="note" style="margin-top:0">Bugün bu telefonda basılan bütün adımları siler, 1. randevudan başlatır. Airtable'daki kayıtlara dokunmaz.</p>
+        <button class="btn alt" id="btnReset" type="button">Bugünü sıfırla</button>
+      </div>
     </div>
   </section>
 
@@ -112,10 +148,21 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 
     <div class="now">
       <div class="nowTop">Şu an</div>
-      <div class="nowBig"><span id="trNo">1</span>. randevu</div>
+      <div class="nowBig"><span id="trNo">1</span>. randevu<span class="saat" id="nowSaat"></span></div>
       <div class="nowSub" id="nowSub">Sıradaki randevuya geçince sayı kendiliğinden artar.</div>
     </div>
-    <div class="card" style="margin-top:10px">
+    <div class="card rdv hidden" id="rdvCard">
+      <div class="rdvName" id="rdvName"></div>
+      <div class="rdvMeta" id="rdvMeta"></div>
+      <div class="rdvAddr" id="rdvAddr"></div>
+      <div class="rdvNot hidden" id="rdvNot"></div>
+      <div class="rdvBtns">
+        <a class="mini pri" id="rdvMap" target="_blank" rel="noopener">🧭 Yol tarifi</a>
+        <a class="mini" id="rdvTel">📞 Ara</a>
+      </div>
+    </div>
+    <div class="card" style="margin-top:10px" id="manualCard">
+      <p class="note hidden" id="listWarn" style="margin-top:0"></p>
       <label for="musteri" style="margin-top:0">Müşteri / köpek (isteğe bağlı)</label>
       <input id="musteri" type="text" placeholder="Örn. Ayşe H. – Max">
     </div>
@@ -126,6 +173,12 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
       <button type="button" id="trMinus" aria-label="Randevu numarasını bir azalt">−</button>
       <button type="button" id="trPlus" aria-label="Randevu numarasını bir artır">+</button>
     </div>
+
+    <details class="card hidden" id="listBox">
+      <summary id="listSum">Bugünün randevuları</summary>
+      <div id="listItems"></div>
+      <div style="padding:10px 14px 14px"><button class="btn alt" id="listRefresh" type="button">Listeyi yenile</button></div>
+    </details>
 
     <div id="dayEnd">
       <h2>Gün sonu</h2>
@@ -201,6 +254,16 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
 // ---- Ayarlar (gerekirse burada değiştirin) ----
 const HOOK = 'https://hooks.airtable.com/workflows/v1/genericWebhook/appFcU8sZE7mqUEhi/wflMbWWWv79Uj7UuG/wtrkdMlqiy4GrvZIG';
 const FORM = 'https://airtable.com/appFcU8sZE7mqUEhi/shrIkH2PCcdAabtLs';
+// Günün randevularını Airtable takviminden (sadece okuyarak) getiren Google Apps Script adresi
+const KAPICI = 'https://script.google.com/macros/s/AKfycbzZXKF14frH5dmRwLto9gDb8Ifm21VFoCj34uvLVciUSEnczCcxI6L6WtkpEGk-SpJE/exec';
+
+// Ekip: kişi seçilince görev ve araç kendiliğinden gelir
+const EKIP = [
+  {ad: 'Gizem', rol: 'Kuaför', arac: 'Avrupa'},
+  {ad: 'Ertuğrul', rol: 'Şoför', arac: 'Avrupa'},
+  {ad: 'Arda', rol: 'Kuaför', arac: 'Anadolu'},
+  {ad: 'Berk', rol: 'Şoför', arac: 'Anadolu'}
+];
 
 // Checklist maddeleri: "Mobil pet kuaför checklist" dokümanından
 const CHECK = {
@@ -271,7 +334,59 @@ async function pinOk(pin) {
 let day = store.get('day', {});
 // v: gün kaydının sürümü. Eski sürümde (randevu numarasının yanlışlıkla ilerlediği) tutulan gün kaydı bir kere sıfırlanır.
 const DAY_V = 2;
-if (day.date !== today() || day.v !== DAY_V) { day = {date: today(), tras: 1, musteri: {}, done: {}, v: DAY_V}; store.set('day', day); }
+const newDay = () => ({date: today(), tras: 1, musteri: {}, done: {}, rid: {}, v: DAY_V});
+if (day.date !== today() || day.v !== DAY_V) { day = newDay(); store.set('day', day); }
+day.rid = day.rid || {};
+
+// ---- Günün randevu listesi (takvimden) ----
+let liste = store.get('liste', null); // {tarih, yaka, randevular:[...], at}
+let listeHata = '';
+if (liste && (liste.tarih !== today() || (cfg && liste.yaka !== cfg.car))) liste = null;
+async function loadListe(taze) {
+  if (!cfg || !KAPICI || KAPICI.indexOf('__') === 0) return;
+  try {
+    const u = KAPICI + '?pin=' + encodeURIComponent(cfg.pin) + '&yaka=' + encodeURIComponent(cfg.car) + '&tarih=' + today() + (taze ? '&taze=1' : '');
+    const r = await fetch(u, {redirect: 'follow'});
+    const j = await r.json();
+    if (!j.ok) { listeHata = j.hata === 'pin' ? 'PIN yanlış' : ('Liste alınamadı (' + j.hata + ')'); render(); return; }
+    liste = {tarih: j.tarih, yaka: j.yaka, randevular: j.randevular || [], at: new Date().toISOString()};
+    listeHata = '';
+    store.set('liste', liste);
+    render();
+    if (taze) toast('Liste güncellendi ✓ (' + liste.randevular.length + ' randevu)');
+  } catch (e) {
+    listeHata = liste ? '' : 'İnternet yok, liste alınamadı';
+    render();
+  }
+}
+// Bu randevu numarasına hangi takvim randevusu düşüyor
+function usedIds(beforeTras) {
+  const s = new Set();
+  for (const t in day.rid) if (+t < beforeTras && day.rid[t]) s.add(day.rid[t]);
+  return s;
+}
+function currentRdv() {
+  if (!liste || !liste.randevular.length) return null;
+  const t = day.tras;
+  if (day.rid[t]) return liste.randevular.find(r => r.id === day.rid[t]) || null;
+  const used = usedIds(t);
+  // Önce takvimde henüz "Hizmet Tamamlandı" olmayan ilk randevu
+  return liste.randevular.find(r => !used.has(r.id) && r.durum !== 'Hizmet Tamamlandı') || liste.randevular.find(r => !used.has(r.id)) || null;
+}
+function rdvText(r) { return r ? [r.saat, r.musteri, r.kopek].filter(Boolean).join(' – ') : ''; }
+// Kayıtlara giden müşteri bilgisi: takvimden geliyorsa oradan, yoksa elle yazılandan
+function musteriOf(t) {
+  if (t === day.tras) { const r = currentRdv(); if (r) return rdvText(r); }
+  if (day.rid[t] && liste) { const r = liste.randevular.find(x => x.id === day.rid[t]); if (r) return rdvText(r); }
+  return day.musteri[t] || '';
+}
+function ridOf(t) {
+  if (day.rid[t]) return day.rid[t];
+  if (t === day.tras) { const r = currentRdv(); if (r) return r.id; }
+  return '';
+}
+// Bir adım kaydedilince randevu bu numaraya sabitlenir (liste sonradan değişse de kaymaz)
+function pinRdv(t) { if (t && !day.rid[t]) { const id = ridOf(t); if (id) { day.rid[t] = id; save(); } } }
 
 function toast(msg, ms) {
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -360,7 +475,7 @@ async function send(olay, extra) {
   if (!pos) extra.not = ((extra.not || '') + (extra.not ? '\n' : '') + 'Konum yok: ' + WHY[r.err]).trim();
   const data = Object.assign({
     olay, zaman: new Date().toISOString(), gun: today(), arac: cfg.car, rol: cfg.role, personel: cfg.name,
-    trasNo: '', musteri: '', checklist: '', not: '', pin: cfg.pin,
+    trasNo: '', musteri: '', randevuId: '', checklist: '', not: '', pin: cfg.pin,
     lat: pos ? pos.lat : '', lng: pos ? pos.lng : '', acc: pos ? pos.acc : ''
   }, extra);
   try { await post(data); }
@@ -390,6 +505,7 @@ function render() {
   const started = f.tras.some(s => day.done[key(s.o, day.tras)]);
   $('nowSub').textContent = started ? 'Bu randevunun adımları aşağıda.' : 'Bu randevuda henüz kayıt yok.';
   $('musteri').value = day.musteri[day.tras] || '';
+  renderRdv();
   $('stepsStart').innerHTML = f.start.map((s, i) => stepHtml(s, i, 'start')).join('');
   // Sıradaki adım: listede son yapılan adımdan sonraki ilk yapılmamış adım
   const doneIdx = f.tras.map((s, i) => day.done[key(s.o, day.tras)] ? i : -1).filter(i => i >= 0);
@@ -405,6 +521,58 @@ function render() {
 }
 
 function save() { store.set('day', day); }
+
+// Telefonu aranabilir hale getir: 0532..., 532..., 90532..., +90 532... hepsi +90532... olur
+function telHref(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  let n = '';
+  if (d.length === 12 && d.startsWith('90')) n = '+' + d;
+  else if (d.length === 11 && d.startsWith('0')) n = '+9' + d;
+  else if (d.length === 10 && d.startsWith('5')) n = '+90' + d;
+  else if (d.length >= 7) n = (String(t).trim().startsWith('+') ? '+' : '') + d;
+  return n ? 'tel:' + n : '';
+}
+function renderRdv() {
+  const r = currentRdv();
+  const has = !!(liste && liste.randevular.length);
+  $('rdvCard').classList.toggle('hidden', !r);
+  $('manualCard').classList.toggle('hidden', !!r);
+  $('nowSaat').textContent = r && r.saat ? ' · ' + r.saat : '';
+  if (r) {
+    $('rdvName').textContent = [r.musteri, r.kopek].filter(Boolean).join(' · ') || 'İsimsiz randevu';
+    $('rdvMeta').textContent = [({Dog: 'Köpek', Cat: 'Kedi'})[r.tur] || r.tur, r.durum, r.bolge].filter(Boolean).join(' · ');
+    $('rdvAddr').textContent = r.adres || 'Adres girilmemiş';
+    $('rdvNot').textContent = r.not ? '📝 ' + r.not : '';
+    $('rdvNot').classList.toggle('hidden', !r.not);
+    const q = [r.adres, r.bolge].filter(Boolean).join(' ');
+    $('rdvMap').href = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '#';
+    $('rdvMap').classList.toggle('hidden', !q);
+    const th = telHref(r.tel);
+    $('rdvTel').href = th || '#';
+    $('rdvTel').classList.toggle('hidden', !th);
+  }
+  // Uyarı: liste yok / bitti
+  let w = '';
+  if (listeHata) w = '⚠ ' + listeHata + '. Müşteriyi elle yazabilirsiniz.';
+  else if (liste && !liste.randevular.length) w = 'Bugün ' + cfg.car + ' aracına takvimde randevu görünmüyor.';
+  else if (has && !r) w = 'Takvimdeki bugünkü randevular bitti. Ekstra randevuysa müşteriyi elle yazın.';
+  $('listWarn').textContent = w;
+  $('listWarn').classList.toggle('hidden', !w);
+  // Gün listesi
+  $('listBox').classList.toggle('hidden', !liste);
+  if (!liste) return;
+  const cur = r ? r.id : '';
+  const doneIds = new Set();
+  for (const t in day.rid) if (day.done[key('Randevu tamamlandı', +t)] || +t < day.tras) doneIds.add(day.rid[t]);
+  $('listSum').textContent = 'Bugünün randevuları (' + liste.randevular.length + ')';
+  $('listItems').innerHTML = liste.randevular.map(x => {
+    const bitti = doneIds.has(x.id) || x.durum === 'Hizmet Tamamlandı';
+    const st = x.id === cur ? 'ŞU AN' : bitti ? 'BİTTİ' : 'SIRADA';
+    const cls = x.id === cur ? ' cur' : bitti ? ' ok' : '';
+    return '<button type="button" class="li' + cls + '" data-rid="' + esc(x.id) + '"><span class="h">' + esc(x.saat) + '</span><span class="w">' +
+      esc([x.musteri, x.kopek].filter(Boolean).join(' · ')) + '<small>' + esc([x.bolge, x.durum].filter(Boolean).join(' · ')) + '</small></span><span class="s">' + st + '</span></button>';
+  }).join('');
+}
 
 function formUrl(olay) {
   const tras = day.tras;
@@ -432,7 +600,8 @@ function closeSheet() { $('sheet').classList.remove('on'); pending = null; }
 async function runStep(btn, s, tras, extra) {
   btn && btn.classList.add('busy');
   toast('Konum alınıyor…', 12000);
-  const {pos} = await send(s.o, Object.assign({trasNo: tras || '', musteri: tras ? (day.musteri[tras] || '') : ''}, extra || {}));
+  if (tras) pinRdv(tras);
+  const {pos} = await send(s.o, Object.assign({trasNo: tras || '', musteri: tras ? musteriOf(tras) : '', randevuId: tras ? ridOf(tras) : ''}, extra || {}));
   day.done[key(s.o, tras)] = new Date().toISOString(); save(); render();
   if (pos) { toast('Kaydedildi ✓ ' + hm(new Date().toISOString()), 2600); return; }
   toast('Saat kaydedildi ✓ ama konum alınamadı', 3500);
@@ -507,7 +676,8 @@ $('btnNext').addEventListener('click', async () => {
   }
   delete b.dataset.armed;
   b.classList.add('busy');
-  await send('Randevu tamamlandı', {trasNo: t, musteri: day.musteri[t] || '', not: eksik.length ? 'Eksik adımlar: ' + eksik.join(', ') : ''});
+  pinRdv(t);
+  await send('Randevu tamamlandı', {trasNo: t, musteri: musteriOf(t), randevuId: ridOf(t), not: eksik.length ? 'Eksik adımlar: ' + eksik.join(', ') : ''});
   b.classList.remove('busy');
   day.done[key('Randevu tamamlandı', t)] = new Date().toISOString();
   day.tras = Math.min(t + 1, 12); save(); render();
@@ -550,42 +720,83 @@ $('btnNote').addEventListener('click', async () => {
   const t = $('noteTxt').value.trim();
   if (!t) { toast('Önce not yazın'); return; }
   toast('Gönderiliyor…', 12000);
-  await send('Not / sorun', {not: t, trasNo: day.tras, musteri: day.musteri[day.tras] || ''});
+  await send('Not / sorun', {not: t, trasNo: day.tras, musteri: musteriOf(day.tras), randevuId: ridOf(day.tras)});
   $('noteTxt').value = ''; toast('Not gönderildi ✓');
 });
 
+// Kurulum: kişi seçilince görev ve araç kendiliğinden gelir
+$('sWho').innerHTML = '<option value="">Seçin…</option>' + EKIP.map((p, i) => '<option value="' + i + '">' + esc(p.ad) + ' (' + p.rol + ', ' + p.arac + ')</option>').join('') + '<option value="x">Başka biri / test</option>';
+function paintWho() {
+  const v = $('sWho').value, p = EKIP[+v];
+  $('sOther').classList.toggle('hidden', v !== 'x');
+  $('whoSum').classList.toggle('hidden', !p);
+  if (p) $('whoSum').textContent = p.ad + ' · ' + p.rol + ' · ' + p.arac + ' aracı';
+}
+$('sWho').addEventListener('change', paintWho);
+function fillSetup(c) {
+  const i = c ? EKIP.findIndex(p => p.ad === c.name && p.rol === c.role && p.arac === c.car) : -1;
+  $('sWho').value = c ? (i >= 0 ? String(i) : 'x') : '';
+  if (c) { $('sName').value = c.name; $('sRole').value = c.role; $('sCar').value = c.car; }
+  paintWho();
+}
+fillSetup(null);
 $('btnSave').addEventListener('click', async () => {
-  const name = $('sName').value.trim(), pin = $('sPin').value.trim();
+  const v = $('sWho').value, p = EKIP[+v], pin = $('sPin').value.trim();
+  if (!v) { toast('Önce kim olduğunuzu seçin'); return; }
+  const name = p ? p.ad : $('sName').value.trim();
   if (!name || !pin) { toast('Ad ve PIN gerekli'); return; }
   if (!(await pinOk(pin))) { $('pinErr').classList.remove('hidden'); $('sPin').focus(); return; }
   $('pinErr').classList.add('hidden');
-  cfg = {name, role: $('sRole').value, car: $('sCar').value, pin};
+  const car = p ? p.arac : $('sCar').value;
+  if (liste && liste.yaka !== car) liste = null;
+  cfg = {name, role: p ? p.rol : $('sRole').value, car, pin};
   store.set('cfg', cfg); render();
+  loadListe();
   testLoc();
 });
+$('btnReset').addEventListener('click', () => {
+  if (!confirm('Bugün bu telefonda basılan adımlar silinsin mi? (Airtable kayıtları kalır)')) return;
+  day = newDay(); save(); toast('Bugün sıfırlandı. 1. randevudan başlıyorsunuz.', 3000);
+  const c = store.get('cfg', null); if (c) { cfg = c; render(); loadListe(true); }
+});
+// Gün listesinden başka bir randevu seçmek (sıra değiştiyse)
+$('listItems').addEventListener('click', e => {
+  const b = e.target.closest('.li'); if (!b) return;
+  const id = b.dataset.rid, cur = currentRdv();
+  if (cur && cur.id === id) { toast('Bu zaten şu anki randevu'); return; }
+  if (b.classList.contains('ok')) { toast('Bu randevu tamamlandı'); return; }
+  const started = FLOW[cfg.role].tras.some(s => day.done[key(s.o, day.tras)]);
+  const r = liste.randevular.find(x => x.id === id);
+  if (started && !confirm(day.tras + '. randevuda kayıtlı adımlar var. Yine de bu numarayı ' + rdvText(r) + ' olarak değiştireyim mi?')) return;
+  day.rid[day.tras] = id; save(); render();
+  document.querySelector('.now').scrollIntoView({behavior: 'smooth', block: 'start'});
+  toast(day.tras + '. randevu: ' + rdvText(r), 3000);
+});
+$('listRefresh').addEventListener('click', () => { toast('Liste yenileniyor…', 8000); loadListe(true); });
 $('locBar').addEventListener('click', () => (lastLoc && !lastLoc.ok) ? openLocHelp() : testLoc());
 $('lhRetry').addEventListener('click', () => testLoc());
 $('lhClose').addEventListener('click', () => $('locSheet').classList.remove('on'));
 $('btnSettings').addEventListener('click', () => {
-  if (cfg) { $('sName').value = cfg.name; $('sRole').value = cfg.role; $('sCar').value = cfg.car; $('sPin').value = cfg.pin; }
+  if (cfg) { fillSetup(cfg); $('sPin').value = cfg.pin; }
+  $('resetBox').classList.toggle('hidden', !cfg);
   cfg = null; render();
 });
 
 window.addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (day.date !== today()) { day = {date: today(), tras: 1, musteri: {}, done: {}, v: DAY_V}; save(); }
-  render(); flush();
+  if (day.date !== today()) { day = newDay(); save(); liste = null; }
+  render(); flush(); loadListe();
 });
 
 if (cfg) pinOk(cfg.pin).then(ok => {
   if (ok) return;
   const old = cfg; cfg = null; render();
-  $('sName').value = old.name; $('sRole').value = old.role; $('sCar').value = old.car; $('sPin').value = '';
+  fillSetup(old); $('sPin').value = '';
   $('pinErr').classList.remove('hidden');
   toast('PIN yanlış girilmiş, kayıtlar gitmiyor. Lütfen düzeltin.', 6000);
 });
-render(); flush();
+render(); flush(); loadListe();
 // Açılışta izin durumuna bak: kapalıysa sahaya çıkmadan uyarı ver
 try {
   navigator.permissions && navigator.permissions.query({name: 'geolocation'}).then(p => {
